@@ -8,7 +8,7 @@ Use this checklist to collect photos for Aj Keya Pakay. The filenames and paths 
 - Only use images you created or have permission to publish. Check the image page for its license and attribution requirements before downloading.
 - Keep the exact filename and `.webp` extension. If a source image is another format, convert it to WebP rather than only changing its extension.
 - Record the source URL, photographer/creator, and license for each image so the project can credit it and verify reuse rights.
-- Dinner-combination photos and editorial scenes are optional. If a combination photo is missing, its card can reuse the photo for its main dish.
+- Dinner-combination photos and editorial scenes are optional. If a combination photo is missing, its card can reuse the photo for its main dish; if both are missing, the app shows a localized “Photo unavailable” placeholder.
 - Do not put files in a separate project-root `images/` folder. Vite serves static app images from `public/images/`.
 
 ## Required dish photos

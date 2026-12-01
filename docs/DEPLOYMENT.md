@@ -11,7 +11,7 @@ This application is a static Vite build; no backend, secrets, environment variab
 5. Select Node.js 20 or newer for the build environment.
 6. Deploy and verify the site root, manifest, and generated service worker over HTTPS.
 
-The generated service worker precaches local HTML, JavaScript, CSS, SVG, web-manifest, and WOFF2 font assets. Do not configure a CDN rule that serves a stale service worker indefinitely; allow the browser to revalidate `/sw.js` so the in-app update prompt can work. No external fonts or runtime image requests are required.
+The generated service worker precaches local HTML, JavaScript, CSS, SVG, web-manifest, and WOFF2 font assets. Local WebP images in `public/images/` are cached on demand as users view them, rather than all being downloaded on the first visit. Do not configure a CDN rule that serves a stale service worker indefinitely; allow the browser to revalidate `/sw.js` so the in-app update prompt can work. No external fonts or image services are required.
 
 ## GitHub Pages
 

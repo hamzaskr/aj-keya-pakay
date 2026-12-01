@@ -7,17 +7,97 @@ const catalogue = JSON.parse(readFileSync(new URL('../../src/data/catalogue.json
 test('primary destinations remain available through client-side navigation', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'What should we cook tonight?' })).toBeVisible();
+  await expect(page.locator('.sidebar .nav-link')).toHaveCount(4);
 
   for (const [route, heading] of [
     ['explore', 'Explore dishes'],
     ['meals', 'Meal combinations'],
-    ['meetha', 'Meetha & desserts'],
     ['planner', 'Weekly meal planner'],
     ['tonight', 'What should we cook tonight?']
   ]) {
     await page.locator(`.sidebar .nav-link[href="#/${route}"]`).click();
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
+
+  await page.locator('.sidebar .nav-link[href="#/explore"]').click();
+  await page.locator('.catalogue-tabs a[href="#/meetha"]').click();
+  await expect(page.getByRole('heading', { name: 'Meetha & desserts' })).toBeVisible();
+  await expect(page.locator('.sidebar .nav-link[href="#/explore"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.breadcrumb')).toContainText('Browse');
+});
+
+test('dish and dessert filters open in compact dialogs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/explore');
+  await expect(page.locator('.category-filter')).toHaveCount(0);
+  await expect(page.locator('.search-tools .select-label')).toHaveCount(1);
+
+  const dialog = page.locator('#app-dialog');
+  const dishFilterButton = page.locator('[data-action="open-explore-filters"]');
+  await dishFilterButton.click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator('#explore-filter-form select[name="category"]').selectOption({ label: 'Bread' });
+  await dialog.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(dishFilterButton).toContainText('Filters (1)');
+  await expect(dishFilterButton).toBeFocused();
+
+  await page.locator('.catalogue-tabs a[href="#/meetha"]').click();
+  await expect(page.locator('.search-tools .select-label')).toHaveCount(0);
+  const dessertFilterButton = page.locator('[data-action="open-dessert-filters"]');
+  await dessertFilterButton.click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator('#dessert-filter-form select[name="category"]').selectOption({ label: 'Halwa' });
+  await dialog.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(dessertFilterButton).toContainText('Filters (1)');
+  await expect(dessertFilterButton).toBeFocused();
+});
+
+test('local WebP photos load for dishes, complete dinners, and desserts', async ({ page }) => {
+  const expectLoadedPhoto = async (selector, folder) => {
+    const image = page.locator(selector).first();
+    await expect(image).toHaveAttribute('src', new RegExp(`/images/${folder}/[^/]+\\.webp$`));
+    await expect.poll(() => image.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+  };
+
+  await page.goto('/#/explore');
+  await expectLoadedPhoto('.food-card-art .food-photo', 'dishes');
+
+  await page.goto('/#/meals');
+  await expectLoadedPhoto('.combination-art .food-photo', 'meals');
+
+  await page.goto('/#/meetha');
+  await expectLoadedPhoto('.food-card-art .food-photo', 'meetha');
+});
+
+test('a missing food photo shows a clear fallback while keeping the dish usable', async ({ page }) => {
+  await page.goto('/#/explore');
+  const card = page.locator('.food-grid .food-card').first();
+  await card.locator('.food-photo').evaluate((image) => {
+    image.src = '/images/dishes/missing-photo-test.webp';
+  });
+  await expect(card.locator('.food-photo-fallback')).toHaveText('Photo unavailable');
+  await expect(card.locator('.food-photo')).toHaveCount(0);
+  await expect(card.locator('.card-art-title')).toBeVisible();
+});
+
+test('food cards overlay their titles and cap grid columns by viewport', async ({ page }) => {
+  await page.goto('/#/explore');
+  const firstCard = page.locator('.food-grid .food-card').first();
+  await expect(firstCard.locator('.card-art-title')).toBeVisible();
+  await expect(firstCard.locator('.food-photo')).toHaveAttribute('loading', 'lazy');
+  await expect(firstCard.locator('.food-photo')).toHaveAttribute('decoding', 'async');
+
+  const columnCountAt = async (width) => {
+    await page.setViewportSize({ width, height: 900 });
+    return page.locator('.food-grid').evaluate((grid) =>
+      getComputedStyle(grid).gridTemplateColumns.split(/\s+/).length
+    );
+  };
+  expect(await columnCountAt(390)).toBe(2);
+  expect(await columnCountAt(768)).toBe(3);
+  expect(await columnCountAt(1280)).toBe(4);
 });
 
 test('Tonight and Planner have no automated WCAG 2.2 A/AA violations', async ({ page }) => {
@@ -228,8 +308,8 @@ test('Hinglish uses Roman Urdu text without changing the app layout', async ({ p
   const firstDish = catalogue.dishes.find((dish) => dish.id === firstDishId);
   expect(firstDish?.nameHinglish).toBeTruthy();
   expect(firstDish?.descriptionHinglish).toBeTruthy();
-  await expect(firstCard.locator('.card-title')).toHaveText(firstDish.nameHinglish);
-  await firstCard.locator('.card-title').click();
+  await expect(firstCard.locator('.food-card-art .card-art-title')).toHaveText(firstDish.nameHinglish);
+  await firstCard.locator('.food-card-art').click();
   await expect(page.locator('#app-dialog .detail-copy')).toContainText(firstDish.descriptionHinglish);
   await expect(page.locator('#app-dialog')).not.toContainText(/[\u0600-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/);
   await page.keyboard.press('Escape');
@@ -242,11 +322,13 @@ test('Hinglish uses Roman Urdu text without changing the app layout', async ({ p
   expect(firstMeal?.subtitleHinglish).toBeTruthy();
   await expect(firstMealCard).toContainText(firstMeal.nameHinglish);
   await expect(firstMealCard).toContainText(firstMeal.subtitleHinglish);
-  await firstMealCard.locator('.card-title').click();
+  await expect(firstMealCard.locator('.combination-art .card-art-title')).toHaveText(firstMeal.nameHinglish);
+  await firstMealCard.locator('.combination-art').click();
   await expect(page.locator('#app-dialog .detail-copy')).toContainText(firstMeal.descriptionHinglish || firstMeal.subtitleHinglish);
   await page.keyboard.press('Escape');
 
-  await page.locator('.sidebar .nav-link[href="#/meetha"]').click();
+  await page.locator('.sidebar .nav-link[href="#/explore"]').click();
+  await page.locator('.catalogue-tabs a[href="#/meetha"]').click();
   await expect(page.getByRole('heading', { name: 'Meetha aur desserts' })).toBeVisible();
   await expect(page.locator('.dessert-callout')).toContainText('Meethay ke liye bhi jagah rakhein');
   await page.locator('.sidebar .nav-link[href="#/planner"]').click();
@@ -267,14 +349,14 @@ test('Hinglish uses Roman Urdu text without changing the app layout', async ({ p
     expect(hasHorizontalOverflow, `horizontal overflow at ${width}px`).toBe(false);
     if (width <= 700) {
       await expect(page.locator('.sidebar')).toBeHidden();
-      await expect(page.locator('.mobile-nav .nav-link')).toHaveCount(5);
+      await expect(page.locator('.mobile-nav .nav-link')).toHaveCount(4);
     } else {
       await expect(page.locator('.sidebar')).toBeVisible();
     }
   }
   await page.setViewportSize({ width: 360, height: 800 });
   await page.locator('.mobile-nav .nav-link[href="#/explore"]').click();
-  for (const selector of ['.mobile-brand', '#page-content .card-title']) {
+  for (const selector of ['.mobile-brand', '#page-content .food-card-art']) {
     expect(await page.locator(selector).first().evaluate((element) =>
       element.getBoundingClientRect().height
     )).toBeGreaterThanOrEqual(44);

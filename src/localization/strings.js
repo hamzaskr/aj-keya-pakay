@@ -1,7 +1,9 @@
 const messages = {
   en: {
     navTonight: 'Tonight',
+    navBrowse: 'Browse',
     navExplore: 'Explore',
+    browseDishes: 'Dishes',
     navMeals: 'Meals',
     navMeetha: 'Meetha',
     navPlanner: 'Planner',
@@ -28,7 +30,9 @@ const messages = {
   },
   'ur-Latn': {
     navTonight: 'Aaj raat',
+    navBrowse: 'Khanay',
     navExplore: 'Khanay dekhein',
+    browseDishes: 'Dishes',
     navMeals: 'Mukammal meals',
     navMeetha: 'Meetha',
     navPlanner: 'Haftay ka plan',
@@ -319,6 +323,7 @@ const hinglishPhrases = {
   'Spice level': 'Mirch masalay ka level',
   'About': 'Takreeban',
   'Time estimate unavailable': 'Waqt ka andaza mojood nahi',
+  'Photo unavailable': 'Tasveer mojood nahi',
   'Cooking-time estimate not available': 'Pakane ke waqt ka andaza mojood nahi',
   'Cooking-time estimate unavailable': 'Pakane ke waqt ka andaza mojood nahi',
   'estimate': 'andaza',

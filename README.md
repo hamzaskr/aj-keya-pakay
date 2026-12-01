@@ -76,11 +76,11 @@ Aj Keya Pakay is a dinner decision and planning companion, not a cooking or nutr
 
 The canonical catalogue is [`src/data/catalogue.json`](./src/data/catalogue.json). Dish, dessert, and combination records use stable IDs; combinations refer to the relevant dish IDs. Cooking times are estimates when explicitly provided, and unknown time or effort values are not fabricated.
 
-Food photography is not currently bundled or requested from remote services. Cards use category-coloured emoji artwork as a fallback. The [image asset guide](./docs/IMAGE-ASSETS.md) lists the exact filenames, paths, and photo guidance for future additions.
+Local WebP photos live in `public/images/dishes/`, `public/images/meetha/`, and `public/images/meals/`; optional editorial scenes are in `public/images/scenes/`. Dish, dessert, and dinner images are matched by catalogue ID and filename. If a photo cannot load, its tile shows a localized “Photo unavailable” label while keeping the dish usable. Images are served locally, not requested from a remote image service, and are cached on demand for subsequent offline use. Only publish photos that you created or have permission to use. The [image asset guide](./docs/IMAGE-ASSETS.md) lists the expected filenames and paths.
 
 ## Progressive Web App and accessibility
 
-The app includes a web manifest and a generated service worker. On supported browsers, it can be installed from the browser. The service worker precaches the app shell and local assets, supports offline navigation after the app has been loaded successfully, and can notify the user when an update is ready. Offline availability depends on what has already been cached; the app needs a network connection for the initial visit and for downloading a new release.
+The app includes a web manifest and a generated service worker. On supported browsers, it can be installed from the browser. The service worker precaches the app shell, supports offline navigation after the app has been loaded successfully, and caches images when they are first requested. It can notify the user when an update is ready. Offline availability depends on what has already been cached; the app needs a network connection for the initial visit and for downloading a new release.
 
 The interface uses semantic controls, keyboard-operable dialogs, visible focus indicators, and live status messages. Layouts adapt to different screen sizes and include reduced-motion, high-contrast, and forced-colours support. These are implementation goals and features, not a claim of formal accessibility certification.
 
@@ -137,7 +137,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The end-to-end tests exercise the production build and cover navigation, saved-favourite persistence, the distinction between choosing a dinner and cooking it, cooking history, Surprise Me, planner operations, and offline reload behavior. Browser installation is required once per machine where the tests will run.
+The end-to-end tests exercise the production build and cover navigation, image loading and missing-photo fallbacks, saved-favourite persistence, the distinction between choosing a dinner and cooking it, cooking history, Surprise Me, planner operations, and offline reload behavior. Browser installation is required once per machine where the tests will run.
 
 See the [testing guide](./docs/TESTING.md) for coverage details and manual release checks.
 

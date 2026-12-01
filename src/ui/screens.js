@@ -21,11 +21,11 @@ const intro = (eyebrow, title, copy, language = 'en') => `
     <h1>${localizedText(title, language)}</h1>
     <p class="intro-copy">${escapeHtml(copy)}</p>
   </header>`;
-const optionList = (items, selected, emptyLabel = 'All') => [
-  `<option value="">${escapeHtml(emptyLabel)}</option>`,
-  ...items.map((item) => `<option value="${escapeHtml(item)}" ${selected === item ? 'selected' : ''}>${escapeHtml(item)}</option>`)
-].join('');
-
+const catalogueTabs = (active, language) => `
+  <nav class="catalogue-tabs" aria-label="${escapeHtml(t('navBrowse', language))}">
+    ${[['explore', 'browseDishes'], ['meetha', 'navMeetha']].map(([route, key]) =>
+    `<a class="catalogue-tab ${active === route ? 'is-active' : ''}" href="#/${route}" ${active === route ? 'aria-current="page"' : ''}>${escapeHtml(t(key, language))}</a>`).join('')}
+  </nav>`;
 const renderSuggestion = (ctx) => {
   const { suggestion, state, data, todayPlan } = ctx;
   if (!suggestion) return `<section class="suggestion-empty">${emptyState(
@@ -43,7 +43,7 @@ const renderSuggestion = (ctx) => {
   const favouriteIds = allFavourites(data, isCombo ? 'combo' : 'dish');
   return `
     <article class="suggestion-card">
-      <div class="suggestion-art">${foodTile(mainDish || item, 'suggestion-tile')}
+      <div class="suggestion-art">${foodTile(item, 'suggestion-tile')}
         <span class="suggestion-badge">${isCombo ? 'Complete dinner' : 'Tonight’s idea'}</span>
         ${ctx.favoriteMarkup(isCombo ? 'combo' : 'dish', item.id, itemName, favouriteIds.has(item.id))}
       </div>
@@ -142,10 +142,11 @@ const renderExplore = (ctx) => {
   const activeFilters = Object.entries(filters).filter(([, value]) => value && value !== false);
   return `
     ${intro('THE HOUSEHOLD CATALOGUE', t('titleExplore', state.language), 'Search English, Urdu and Roman Urdu names, aliases, cuisines or categories.', state.language)}
+    ${catalogueTabs('explore', state.language)}
     <div class="search-tools">
       <label class="search-field">${icon('Search', 18)}<span class="sr-only">${t('searchDishes', state.language)}</span>
         <input id="dish-search" type="search" lang="${normalizeLanguage(state.language)}" dir="ltr" value="${escapeHtml(state.search)}" placeholder="${t('searchDishes', state.language)}" autocomplete="off"></label>
-      <button class="button button-secondary" type="button" data-action="open-explore-filters">${icon('SlidersHorizontal', 17)} Filters${activeFilters.length ? ` (${activeFilters.length})` : ''}</button>
+      <button class="button button-secondary" type="button" data-action="open-explore-filters" aria-haspopup="dialog" aria-controls="app-dialog">${icon('SlidersHorizontal', 17)} Filters${activeFilters.length ? ` (${activeFilters.length})` : ''}</button>
       <label class="select-label">Sort by
         <select id="sort-select" aria-label="Sort dishes">
           <option value="featured" ${state.sort === 'featured' ? 'selected' : ''}>Featured</option>
@@ -154,10 +155,6 @@ const renderExplore = (ctx) => {
           <option value="favourites" ${state.sort === 'favourites' ? 'selected' : ''}>Favourites first</option>
         </select>
       </label>
-    </div>
-    <div class="filter-chips category-filter" aria-label="Dish categories">
-      <button class="filter-chip ${!filters.category ? 'is-selected' : ''}" type="button" data-action="set-explore-category" data-value="">All dishes</button>
-      ${categories.map((category) => `<button class="filter-chip ${filters.category === category ? 'is-selected' : ''}" type="button" data-action="set-explore-category" data-value="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}
     </div>
     <div class="results-heading"><p><strong>${items.length}</strong> dishes</p>${activeFilters.length ? '<button class="text-button" type="button" data-action="clear-explore-filters">Clear filters</button>' : ''}</div>
     <div class="food-grid">${items.length ? items.map((dish) => dishCard(dish, favouriteIds, state.language)).join('') :
@@ -204,21 +201,18 @@ const renderMeetha = (ctx) => {
   if (state.dessertCuisine) items = items.filter((dessert) => dessert.cuisine === state.dessertCuisine);
   if (state.dessertOccasion) items = items.filter((dessert) => dessert.occasions?.includes(state.dessertOccasion));
   if (state.showDessertFavourites) items = items.filter((dessert) => favouriteIds.has(dessert.id));
-  const categories = [...new Set(catalogue.desserts.map((dessert) => dessert.category))].sort();
-  const cuisines = [...new Set(catalogue.desserts.map((dessert) => dessert.cuisine))].sort();
-  const occasions = [...new Set(catalogue.desserts.flatMap((dessert) => dessert.occasions || []))].sort();
+  const activeFilters = [state.dessertCategory, state.dessertCuisine, state.dessertOccasion, state.showDessertFavourites]
+    .filter(Boolean).length;
   return `
     ${intro('PAKISTANI & SOUTH ASIAN SWEETS', t('titleMeetha', state.language), 'A dessert is always optional. Browse by category or occasion, then add a sweet to a planned dinner.', state.language)}
+    ${catalogueTabs('meetha', state.language)}
     <div class="dessert-callout"><span aria-hidden="true">🍮</span><div><strong>Leave room for Meetha</strong><p>Choose an optional dessert for tonight or any planned dinner.</p></div><button class="button button-secondary" type="button" data-action="dessert-surprise">${icon('Shuffle', 16)} Suggest a dessert</button></div>
     <div class="search-tools">
       <label class="search-field">${icon('Search', 18)}<span class="sr-only">${t('searchDesserts', state.language)}</span>
         <input id="dessert-search" type="search" lang="${normalizeLanguage(state.language)}" dir="ltr" value="${escapeHtml(state.dessertSearch)}" placeholder="${t('searchDesserts', state.language)}"></label>
-      <label class="select-label">Category<select id="dessert-category">${optionList(categories, state.dessertCategory, 'All categories')}</select></label>
-      <label class="select-label">Cuisine<select id="dessert-cuisine">${optionList(cuisines, state.dessertCuisine, 'All cuisines')}</select></label>
-      <label class="select-label">Occasion<select id="dessert-occasion">${optionList(occasions, state.dessertOccasion, 'Any occasion')}</select></label>
-      <button class="filter-chip ${state.showDessertFavourites ? 'is-selected' : ''}" type="button" data-action="toggle-dessert-favourites" aria-pressed="${state.showDessertFavourites}">${icon('Heart', 15)} Favourites</button>
+      <button class="button button-secondary" type="button" data-action="open-dessert-filters" aria-haspopup="dialog" aria-controls="app-dialog">${icon('SlidersHorizontal', 17)} Filters${activeFilters ? ` (${activeFilters})` : ''}</button>
     </div>
-    <p class="results-heading"><strong>${items.length}</strong> desserts</p>
+    <div class="results-heading"><p><strong>${items.length}</strong> desserts</p>${activeFilters ? '<button class="text-button" type="button" data-action="clear-dessert-filters">Clear filters</button>' : ''}</div>
     <div class="food-grid">${items.length ? items.map((dessert) =>
     dessertCard(dessert, favouriteIds, state.language)).join('') : emptyState('No desserts found', t('empty', state.language))}</div>`;
 };
@@ -254,7 +248,7 @@ const renderPlanner = (ctx) => {
         <div class="planner-day-heading"><div><p class="eyebrow">${escapeHtml(dateLabel(date, ctx.state.language, { weekday: 'short' }))}</p><time datetime="${date}">${escapeHtml(dateLabel(date, ctx.state.language, { month: 'short', day: 'numeric' }))}</time></div>
           <div class="day-badges">${today ? '<span class="tag">Today</span>' : ''}${entry?.locked ? `<span class="tag">${icon('LockKeyhole', 13)} Locked</span>` : ''}</div></div>
         ${entry && item ? `<div class="planned-meal">
-            ${foodTile(entry.kind === 'combo' ? ctx.dishesById.get(item.mainDishId || item.main) || item : item, 'planner-art')}
+            ${foodTile(item, 'planner-art')}
             <div class="planned-meal-copy"><p class="eyebrow">${translatePhrase(entry.kind === 'combo' ? 'Complete dinner' : 'Main dish', ctx.state.language)}</p><h3>${escapeHtml(localizedItemText(item, 'name', ctx.state.language))}</h3>
               ${dessert ? `<p class="dessert-line">${icon('CakeSlice', 14)} ${escapeHtml(localizedItemText(dessert, 'name', ctx.state.language))}</p>` : ''}
               <span class="status-text status-${entry.status}">${entry.status === 'cooked' ? 'Cooked' : entry.status === 'skipped' ? 'Skipped' : 'Planned'}</span></div>

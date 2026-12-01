@@ -23,6 +23,7 @@ describe('Hinglish localization', () => {
     expect(translatePhrase('Chicken Karahi', 'ur-Latn')).toBe('Chicken Karahi');
     expect(translatePhrase('View Chicken Karahi', 'ur-Latn')).toBe('Dekhein Chicken Karahi');
     expect(translatePhrase('This week', 'ur-Latn')).toBe('Yeh hafta');
+    expect(translatePhrase('Photo unavailable', 'ur-Latn')).toBe('Tasveer mojood nahi');
     expect(translatePhrase('2 of 5 requested ideas · optional filters broadened', 'ur-Latn'))
       .toBe('2 / 5 mein se ideas · optional filters barha diye');
     expect(translatePhrase('Question 2 of 6', 'ur-Latn')).toBe('Sawal 2 / 6');

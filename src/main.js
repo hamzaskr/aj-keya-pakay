@@ -22,11 +22,11 @@ import { renderScreen } from './ui/screens.js';
 const app = document.querySelector('#app');
 const mainRoutes = [
   ['tonight', 'navTonight', 'Sun'],
-  ['explore', 'navExplore', 'Search'],
+  ['explore', 'navBrowse', 'Search'],
   ['meals', 'navMeals', 'UtensilsCrossed'],
-  ['meetha', 'navMeetha', 'CakeSlice'],
   ['planner', 'navPlanner', 'CalendarDays']
 ];
+const isMainRouteActive = (route, page) => page === route || (route === 'explore' && page === 'meetha');
 
 const state = {
   page: 'tonight',
@@ -170,7 +170,7 @@ const shellMarkup = () => `
       </a>
       <p class="sidebar-label">YOUR KITCHEN</p>
       <nav class="primary-nav" aria-label="Main navigation">
-        ${mainRoutes.map(([route, key, symbol]) => routeLink(route, key, t(key, state.data?.preferences.language || 'en'), state.page === route, symbol, state.data?.preferences.language || 'en')).join('')}
+        ${mainRoutes.map(([route, key, symbol]) => routeLink(route, key, t(key, state.data?.preferences.language || 'en'), isMainRouteActive(route, state.page), symbol, state.data?.preferences.language || 'en')).join('')}
       </nav>
       <div class="sidebar-note"><span aria-hidden="true">✦</span><p>A little help with the dinner decision.</p><button class="text-button" type="button" data-action="surprise"><span data-locale-key="surprise">${t('surprise', state.data?.preferences.language || 'en')}</span> ${icon('ArrowRight', 15)}</button></div>
       <a class="settings-link ${state.page === 'settings' ? 'is-active' : ''}" href="#/settings">${icon('Settings2', 18)}<span data-locale-key="settings" lang="${state.language}" dir="ltr">${t('settings', state.language)}</span></a>
@@ -186,7 +186,7 @@ const shellMarkup = () => `
       </header>
       <main id="main-content" tabindex="-1"><div id="page-content" class="page-content"></div></main>
       <nav class="mobile-nav" aria-label="Main navigation">
-        ${mainRoutes.map(([route, key, symbol]) => routeLink(route, key, t(key, state.data?.preferences.language || 'en'), state.page === route, symbol, state.data?.preferences.language || 'en')).join('')}
+        ${mainRoutes.map(([route, key, symbol]) => routeLink(route, key, t(key, state.data?.preferences.language || 'en'), isMainRouteActive(route, state.page), symbol, state.data?.preferences.language || 'en')).join('')}
       </nav>
     </div>
     <dialog id="app-dialog" aria-label="Aj Keya Pakay dialog"></dialog>
@@ -283,7 +283,7 @@ const contextForScreen = () => ({
 });
 
 const routeLabel = () => {
-  const route = mainRoutes.find(([route]) => route === state.page);
+  const route = mainRoutes.find(([route]) => route === (state.page === 'meetha' ? 'explore' : state.page));
   return route ? t(route[1], state.data.preferences.language) : t('settings', state.data.preferences.language);
 };
 
@@ -308,7 +308,7 @@ const renderPage = () => {
     node.setAttribute('aria-label', t(node.dataset.localeAria, state.language));
   });
   document.querySelectorAll('.primary-nav .nav-link,.mobile-nav .nav-link').forEach((link) => {
-    const active = link.getAttribute('href') === `#/${state.page}`;
+    const active = isMainRouteActive(link.getAttribute('href').slice(2), state.page);
     link.classList.toggle('is-active', active);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -329,6 +329,31 @@ const showMessage = (message, isError = false) => {
 const showCriticalError = (error) => {
   console.error('Application initialisation failed.', error);
   app.innerHTML = `<main class="fatal-state"><div><p class="eyebrow">AJ KEYA PAKAY</p><h1>Unable to open your household data</h1><p>The local database could not be opened. Your stored data has not been reset. Reload the page or export/restore a backup if this continues.</p><button class="button button-primary" type="button" onclick="location.reload()">Try again</button></div></main>`;
+};
+
+const handleFoodImageLoad = (event) => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.classList.contains('food-photo')) return;
+  image.closest('.food-tile')?.classList.add('has-photo');
+};
+
+const handleFoodImageError = (event) => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.classList.contains('food-photo')) return;
+  if (image.dataset.fallbackSrc) {
+    image.src = image.dataset.fallbackSrc;
+    delete image.dataset.fallbackSrc;
+    return;
+  }
+  const tile = image.closest('.food-tile');
+  image.remove();
+  if (!tile) return;
+  tile.classList.add('image-unavailable');
+  const message = tile.querySelector('.food-photo-fallback');
+  if (message) {
+    message.textContent = translatePhrase('Photo unavailable', state.language);
+    message.hidden = false;
+  }
 };
 
 const refreshData = async () => {
@@ -470,7 +495,7 @@ const openCombinationDetails = (id) => {
     return { ...component, dishId: replacement?.dishId || component.dishId, label: replacement?.label || component.label, index };
   });
   openDialog(`${dialogHeader(combinationName, `${translatePhrase(combination.cuisine, state.language)} · ${combinationSubtitle || 'A curated complete dinner'}`)}
-    <div class="detail-layout">${foodTile(main || combination, 'detail-art')}
+    <div class="detail-layout">${foodTile(combination, 'detail-art')}
       <div class="detail-copy"><p>${escapeHtml(localizedItemText(combination, 'description', state.language) || combinationSubtitle || 'A curated combination for a complete family dinner.')}</p>
         <section class="meal-components"><h3>This dinner includes</h3>
           <div class="meal-component"><span class="component-icon">${escapeHtml(main?.emoji || '🍽️')}</span><span><strong>${escapeHtml(localizedItemText(main, 'name', state.language) || 'Main dish')}</strong><small>Main dish</small></span>
@@ -504,7 +529,7 @@ const openDayDialog = (date) => {
   const item = entry && itemForEntry(entry);
   const dessert = entry?.dessertId && dessertsById.get(entry.dessertId);
   openDialog(`${dialogHeader(dateLabel(date, { weekday: 'long', month: 'long', day: 'numeric' }), item ? 'Edit the planned dinner. Changes are saved on this device.' : 'Choose a dish or complete meal for this evening.')}
-    ${entry ? `<div class="current-plan-summary">${foodTile(entry.kind === 'combo' ? dishesById.get(item?.mainDishId || item?.main) || item : item, 'summary-art')}<div><strong>${escapeHtml(planLabel(entry))}</strong><small>${translatePhrase(entry.kind === 'combo' ? 'Complete dinner' : 'Main dish', state.language)} · ${translatePhrase(entry.status === 'cooked' ? 'Cooked' : entry.status === 'skipped' ? 'Skipped' : 'Planned', state.language)}</small>${dessert ? `<small>${translatePhrase('Meetha', state.language)}: ${escapeHtml(localizedItemText(dessert, 'name', state.language))}</small>` : ''}</div></div>` : ''}
+    ${entry ? `<div class="current-plan-summary">${foodTile(item, 'summary-art')}<div><strong>${escapeHtml(planLabel(entry))}</strong><small>${translatePhrase(entry.kind === 'combo' ? 'Complete dinner' : 'Main dish', state.language)} · ${translatePhrase(entry.status === 'cooked' ? 'Cooked' : entry.status === 'skipped' ? 'Skipped' : 'Planned', state.language)}</small>${dessert ? `<small>${translatePhrase('Meetha', state.language)}: ${escapeHtml(localizedItemText(dessert, 'name', state.language))}</small>` : ''}</div></div>` : ''}
     <div class="dialog-section">
       <h3>${entry ? 'Change dinner' : 'Plan a dinner'}</h3>
       <div class="dialog-actions">
@@ -559,7 +584,7 @@ const openExploreFilters = () => {
   const cuisines = [...new Set(catalogue.dishes.map((dish) => dish.cuisine))].sort();
   const regions = [...new Set(catalogue.dishes.map((dish) => dish.region).filter(Boolean))].sort();
   const occasions = [...new Set(catalogue.dishes.flatMap((dish) => dish.occasions || []))].sort();
-  openDialog(`${dialogHeader('Filter Explore', 'Narrow the dish catalogue. You can clear these filters any time.')}
+  openDialog(`${dialogHeader('Filter dishes', 'Narrow the catalogue by category, cuisine or more.')}
     <form id="explore-filter-form" class="filter-form">
       <label class="select-label">Cuisine<select name="cuisine">${optionMarkup(cuisines, filters.cuisine, 'All cuisines')}</select></label>
       <label class="select-label">Category<select name="category">${optionMarkup(categories, filters.category, 'All categories')}</select></label>
@@ -571,7 +596,21 @@ const openExploreFilters = () => {
       <label class="select-label">Spice level<select name="spice">${optionMarkup(['Mild','Medium','Hot'], filters.spice, 'Any spice level')}</select></label>
       <label class="check-option"><input name="favourites" type="checkbox" ${filters.favourites ? 'checked' : ''}><span>Favourites only</span></label>
       <div class="dialog-actions"><button class="button button-secondary" type="button" data-action="clear-explore-filters">Clear all filters</button><button class="button button-primary" type="submit">Apply filters</button></div>
-    </form>`);
+    </form>`, 'filter-dialog');
+};
+
+const openDessertFilters = () => {
+  const categories = [...new Set(catalogue.desserts.map((dessert) => dessert.category))].sort();
+  const cuisines = [...new Set(catalogue.desserts.map((dessert) => dessert.cuisine))].sort();
+  const occasions = [...new Set(catalogue.desserts.flatMap((dessert) => dessert.occasions || []))].sort();
+  openDialog(`${dialogHeader('Filter Meetha', 'Narrow desserts by category, cuisine or occasion.')}
+    <form id="dessert-filter-form" class="filter-form">
+      <label class="select-label">Category<select name="category">${optionMarkup(categories, state.dessertCategory, 'All categories')}</select></label>
+      <label class="select-label">Cuisine<select name="cuisine">${optionMarkup(cuisines, state.dessertCuisine, 'All cuisines')}</select></label>
+      <label class="select-label">Occasion<select name="occasion">${optionMarkup(occasions, state.dessertOccasion, 'Any occasion')}</select></label>
+      <label class="check-option"><input name="favourites" type="checkbox" ${state.showDessertFavourites ? 'checked' : ''}><span>Favourites only</span></label>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-action="clear-dessert-filters">Clear all filters</button><button class="button button-primary" type="submit">Apply filters</button></div>
+    </form>`, 'filter-dialog');
 };
 
 const questionOptions = {
@@ -1009,6 +1048,18 @@ const saveExploreFilters = (form) => {
   };
   closeDialog();
   renderPage();
+  document.querySelector('[data-action="open-explore-filters"]')?.focus({ preventScroll: true });
+};
+
+const saveDessertFilters = (form) => {
+  const values = new FormData(form);
+  state.dessertCategory = String(values.get('category') || '');
+  state.dessertCuisine = String(values.get('cuisine') || '');
+  state.dessertOccasion = String(values.get('occasion') || '');
+  state.showDessertFavourites = values.has('favourites');
+  closeDialog();
+  renderPage();
+  document.querySelector('[data-action="open-dessert-filters"]')?.focus({ preventScroll: true });
 };
 
 const updateFavourite = async (type, id) => {
@@ -1330,17 +1381,20 @@ const dispatchAction = async (button) => {
       state.exploreFilters = { category: '', cuisine: '', region: '', dietary: '', occasion: '', maxMinutes: '', effort: '', spice: '', favourites: false };
       closeDialog();
       renderPage();
+      document.querySelector('[data-action="open-explore-filters"]')?.focus({ preventScroll: true });
       break;
-    case 'set-explore-category':
-      state.exploreFilters.category = value;
+    case 'open-dessert-filters': openDessertFilters(); break;
+    case 'clear-dessert-filters':
+      state.dessertCategory = '';
+      state.dessertCuisine = '';
+      state.dessertOccasion = '';
+      state.showDessertFavourites = false;
+      closeDialog();
       renderPage();
+      document.querySelector('[data-action="open-dessert-filters"]')?.focus({ preventScroll: true });
       break;
     case 'set-meal-category':
       state.mealCategory = value;
-      renderPage();
-      break;
-    case 'toggle-dessert-favourites':
-      state.showDessertFavourites = !state.showDessertFavourites;
       renderPage();
       break;
     case 'dessert-surprise': openDessertSuggestion(); break;
@@ -1478,6 +1532,9 @@ const handleSubmit = (event) => {
   } else if (form.id === 'explore-filter-form') {
     event.preventDefault();
     saveExploreFilters(form);
+  } else if (form.id === 'dessert-filter-form') {
+    event.preventDefault();
+    saveDessertFilters(form);
   }
 };
 
@@ -1495,15 +1552,6 @@ const handleChange = (event) => {
   const input = event.target;
   if (input.id === 'sort-select') {
     state.sort = input.value;
-    renderPage();
-  } else if (input.id === 'dessert-category') {
-    state.dessertCategory = input.value;
-    renderPage();
-  } else if (input.id === 'dessert-cuisine') {
-    state.dessertCuisine = input.value;
-    renderPage();
-  } else if (input.id === 'dessert-occasion') {
-    state.dessertOccasion = input.value;
     renderPage();
   } else if (input.id === 'import-file' && input.files?.[0]) {
     previewImportFile(input.files[0]).catch((error) => handleError(error, 'validate import'));
@@ -1530,6 +1578,7 @@ const initializePwa = () => {
     });
   } catch (error) {
     console.error('Progressive web app registration failed.', error);
+    showMessage('Offline support could not be enabled. Online use is still available.', true);
   }
 };
 
@@ -1554,6 +1603,8 @@ const initialize = async () => {
     dialog?.addEventListener('close', () => {
       if (dialogTrigger?.isConnected) dialogTrigger.focus({ preventScroll: true });
     });
+    app.addEventListener('load', handleFoodImageLoad, true);
+    app.addEventListener('error', handleFoodImageError, true);
     app.addEventListener('click', handleClick);
     app.addEventListener('submit', handleSubmit);
     app.addEventListener('input', handleInput);

@@ -28,6 +28,17 @@ export default defineConfig({
       workbox: {
         navigateFallback: `${base}index.html`,
         globPatterns: ['**/*.{html,js,css,svg,webmanifest,woff2,txt}'],
+        runtimeCaching: [{
+          urlPattern: ({ request }) => request.destination === 'image',
+          handler: 'StaleWhileRevalidate',
+          options: {
+            cacheName: 'aj-keya-images',
+            expiration: {
+              maxEntries: 220,
+              maxAgeSeconds: 30 * 24 * 60 * 60
+            }
+          }
+        }],
         cleanupOutdatedCaches: true,
         clientsClaim: false,
         skipWaiting: false

@@ -12,7 +12,7 @@ npm run test:e2e
 
 Vitest covers date utilities, Unicode/alias search, catalogue references, mandatory recommendation filters, deterministic selection, time-range behavior, household dietary constraints, disliked mains, and weekly plan preservation/uniqueness.
 
-Playwright runs against a production build served by `vite preview`. It covers primary navigation, IndexedDB favourite persistence, the distinction between choosing and cooking a dinner, cooking history, Surprise Me count selection and uniqueness, moving a dinner into an open evening, and offline reload after service-worker activation.
+Playwright runs against a production build served by `vite preview`. It covers primary navigation, image loading and missing-photo fallbacks, IndexedDB favourite persistence, the distinction between choosing and cooking a dinner, cooking history, Surprise Me count selection and uniqueness, moving a dinner into an open evening, and offline reload after service-worker activation.
 
 Playwright downloads its browser separately from npm packages. If Chromium is not installed on a new machine, run `npx playwright install chromium`.
 
