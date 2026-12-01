@@ -76,7 +76,7 @@ Aj Keya Pakay is a dinner decision and planning companion, not a cooking or nutr
 
 The canonical catalogue is [`src/data/catalogue.json`](./src/data/catalogue.json). Dish, dessert, and combination records use stable IDs; combinations refer to the relevant dish IDs. Cooking times are estimates when explicitly provided, and unknown time or effort values are not fabricated.
 
-Food photography is not currently bundled or requested from remote services. Cards use category-coloured emoji artwork as a fallback. The [image asset checklist](./docs/IMAGE-ASSETS.csv) tracks suggested local image assets and attribution fields for future additions.
+Food photography is not currently bundled or requested from remote services. Cards use category-coloured emoji artwork as a fallback. The [image asset guide](./docs/IMAGE-ASSETS.md) lists the exact filenames, paths, and photo guidance for future additions.
 
 ## Progressive Web App and accessibility
 
@@ -180,4 +180,4 @@ tests/e2e/                 Playwright end-to-end tests
 - [Data schema and backup format](./docs/DATA-SCHEMA.md)
 - [Testing and release checks](./docs/TESTING.md)
 - [Cloudflare Pages deployment](./docs/DEPLOYMENT.md)
-- [Image asset checklist](./docs/IMAGE-ASSETS.csv)
+- [Image asset guide](./docs/IMAGE-ASSETS.md)
